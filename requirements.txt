@@ -1,0 +1,14 @@
+numpy
+pandas
+point-cloud-utils
+pytorch-lightning
+scipy
+tensorboard
+torch
+torch-cluster
+torch-geometric
+torchvision
+tqdm
+
+# Install PyTorch3D against the selected PyTorch/CUDA combination.
+pytorch3d

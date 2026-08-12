@@ -1,75 +1,128 @@
-# Routing on Demand: DSNet for Efficient Point Cloud Denoising
-
-> 论文展示仓库（代码整理中）
-
-本仓库用于在 GitHub 上展示我的论文工作 **“Routing on Demand: DSNet for Efficient Point Cloud Denoising”**（CVPR 投稿版本）。  
-论文名称中的 “Routing on Demand” 对应模型核心思想：**按需路由的动态逐层去噪**。
-
-## 项目简介
-
-点云在三维重建、自动驾驶、机器人与 AR/VR 等场景中是基础数据表达。真实采集的点云常含有：
-
-- 传感器噪声（例如高斯噪声）
-- 外点/离群点
-- 几何畸变与局部密度非均一
-
-传统方法多采用固定、统一的去噪流水线，容易在噪声严重区域欠抑制、在干净区域过平滑。  
-
-**DSNet（Dynamic Skip-Net）** 试图解决这个矛盾：不再对所有局部块使用同一条处理路径，而是**根据每个局部 Patch 的噪声特征动态选择处理路径**，在保持几何细节的同时提高去噪效果和效率。
-
-## 论文要点（根据稿件内容整理）
-
-- 提出动态跳跃式点云去噪框架：按需路由（Routing on Demand）  
-  - 将输入点云划分为多个局部 patch；  
-  - 对每个 patch 估计噪声程度与几何特征；  
-  - 动态选择该 patch 的去噪模块与是否跳过某些阶段。  
-- 设计了 **normal-similarity discriminator（法向相似度判别器）**  
-  - 用于量化局部几何劣化程度；  
-  - 为路由决策提供可比较的噪声度量。  
-- 设计 **reversible monotonic decision function（可逆单调决策函数）**  
-  - 将几何/噪声度量映射为去噪路径选择；  
-  - 使模型能够在噪声抑制与几何保真之间平衡。  
-- 在重建训练中融入动态路径迭代选择机制：  
-  - 去噪并非强制所有 patch 经过完全固定的多阶段流程；  
-  - 可跳过冗余阶段，减少无意义计算。  
-- 消融实验覆盖了  
-  - Stage 数量（网络深度）  
-  - 动态路由开关与静态路径对比  
-  - 噪声水平与跨域泛化情形。  
-
-## 结论与优势（稿件结论摘要）
-
-- DSNet 在多数基准设置下兼顾：
-  - 噪声抑制能力
-  - 几何细节保留
-  - 推理效率（动态跳阶段）
-- 相比静态逐阶段方案，在多组实验中展现更好的
-  - 鲁棒性
-  - 细节保真
-  - 复杂场景下的泛化能力  
-- 作者强调该框架是一个“可扩展的范式”：动态路径选择与可替换模块更容易继续扩展与优化。
-
-## 当前仓库状态
-
-- 论文阅读与展示已完成：本仓库首阶段为项目说明与展示文档。  
-- 代码与模型仍在整理中，README 先用于后续开源发布的入口说明。  
-- 预计后续补充内容：
-  - `requirements.txt` / `environment.yml`
-  - 训练与测试脚本
-  - 模型权重下载方式
-  - 复现说明与可视化示例
-
-## 后续你可以直接补充的内容（建议）
-
-1. **代码入口**：`src/` 或 `models/` 下按模块放置（Normalizer / Discriminator / Route planner / Denoising blocks）。  
-2. **实验脚本**：按数据集、噪声模型、实验组（Ablation）分开脚本。  
-3. **可复现说明**：给出命令行示例、随机种子、硬件与训练时间。  
-4. **定量结果**：将论文中的主表（如消融和对比）以 Markdown 表格复现。  
-5. **可视化**：公开输入/输出点云示例（噪声前后对比）。  
-
-## 联系方式
-
-仓库暂未公开作者与机构信息（当前论文为匿名版本）。  
-待代码整理完成后，可在此添加作者信息、论文链接与代码许可（License）。
-
 # DSNet
+
+Official implementation of **Routing on Demand: DSNet for Efficient Progressive
+Point Cloud Denoising**.
+
+DSNet uses a normal-similarity noise discriminator and a reverse-monotonic
+logarithmic decision function to route each local point-cloud patch through a
+subset of four progressive denoising stages. Routes are re-evaluated between
+stages, allowing cross-stage skipping while retaining multi-stage geometric
+supervision.
+
+> This repository is being prepared for the paper release. Model checkpoints,
+> dataset links, the final citation, and the project license will be added after
+> the corresponding release details are confirmed.
+
+## Repository layout
+
+```text
+models/       DSNet, noise discriminator, and feature networks
+datasets/     point-cloud and patch datasets
+utils/        transforms, logging, and sampling utilities
+Chamfer3D/    source for the Chamfer-distance CUDA extension
+pointops/     source for the PointOps CUDA extension
+train.py      progressive denoiser training
+train_discriminator.py  noise-discriminator pretraining
+test.py       inference and optional evaluation
+evaluate.py   CD and point-to-mesh evaluation
+```
+
+The repository intentionally excludes datasets, checkpoints, generated results,
+build artifacts, and internal documents.
+
+## Environment
+
+The code requires Linux, a CUDA-capable GPU, a CUDA toolkit compatible with the
+installed PyTorch build, and Python 3.10. A representative installation is:
+
+```bash
+conda create -n dsnet python=3.10 -y
+conda activate dsnet
+pip install -r requirements.txt
+
+cd pointops
+python setup.py build_ext --inplace
+cd ../Chamfer3D
+python setup.py build_ext --inplace
+cd ..
+```
+
+PyTorch3D and PyTorch Geometric must match the selected PyTorch and CUDA
+versions. Follow their official installation matrices if a prebuilt wheel is
+not available.
+
+## Data
+
+Synthetic PU-Net data is expected in the following layout:
+
+```text
+data/PUNet/pointclouds/
+├── train/
+│   ├── 10000_poisson/*.xyz
+│   ├── 30000_poisson/*.xyz
+│   └── 50000_poisson/*.xyz
+└── test/
+    └── 50000_poisson/*.xyz
+```
+
+Test inputs are directories of whitespace-delimited `.xyz` files. Kinect and
+Paris-Rue-Madame inputs are supported by `test.py`; see `python test.py --help`
+for dataset-specific path arguments. Dataset download URLs will be published
+after redistribution terms are verified.
+
+## Checkpoints
+
+DSNet uses two checkpoints:
+
+- the progressive denoiser passed with `--ckpt`;
+- the pretrained noise discriminator passed with `--router_ckpt`.
+
+They are deliberately not stored in Git. Download links and SHA256 checksums
+will be added to this section when the release assets are finalized.
+
+## Inference
+
+```bash
+python test.py \
+  --ckpt checkpoints/dsnet.ckpt \
+  --router_ckpt checkpoints/noise_discriminator.ckpt \
+  --input_root data/examples \
+  --output_root results \
+  --dataset PUNet \
+  --resolutions 50000_poisson \
+  --noise_lvls 0.01
+```
+
+Use `--skip_evaluation` for inference without ground truth. Use
+`--no-patch_stitching` to disable patch stitching.
+
+## Training
+
+The paper's default progressive depth is four stages (`--num_modules 4`):
+
+```bash
+python train.py \
+  --dataset_root data \
+  --dataset PUNet \
+  --router_ckpt checkpoints/noise_discriminator.ckpt \
+  --num_modules 4 \
+  --devices 0
+```
+
+Pretrain the normal-similarity noise discriminator separately:
+
+```bash
+python train_discriminator.py --dataset_root data --dataset PUNet --devices 0
+```
+
+The exact paper configuration will be added with the checkpoint release.
+
+## Citation
+
+Citation metadata will be added after the paper record is public. Please cite
+the paper title above in the meantime.
+
+## License
+
+The project license and third-party notices are still under review. See
+[`THIRD_PARTY.md`](THIRD_PARTY.md) before redistributing the CUDA extensions.
