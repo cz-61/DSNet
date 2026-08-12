@@ -124,5 +124,12 @@ the paper title above in the meantime.
 
 ## License
 
-The project license and third-party notices are still under review. See
-[`THIRD_PARTY.md`](THIRD_PARTY.md) before redistributing the CUDA extensions.
+The license for the DSNet-authored source has not yet been selected. Third-party
+components retain their own terms and attribution:
+
+- `Chamfer3D/` is distributed under its included
+  [MIT License](Chamfer3D/LICENSE).
+- `pointops/` has an upstream provenance notice but no declared upstream
+  license; see [`pointops/NOTICE.md`](pointops/NOTICE.md).
+- A consolidated dependency record is available in
+  [`THIRD_PARTY.md`](THIRD_PARTY.md).
